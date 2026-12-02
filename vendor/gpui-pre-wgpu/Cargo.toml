@@ -157,7 +157,8 @@ default-features = false
 version = "1.10"
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies.wgpu]
-version = "30.0.1"
+git = "https://github.com/gfx-rs/wgpu"
+rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae"
 features = [
     "std",
     "metal",
@@ -170,7 +171,8 @@ default-features = false
 package = "wgpu"
 
 [target.'cfg(not(any(target_os = "linux", target_os = "freebsd")))'.dependencies.wgpu]
-version = "30.0.1"
+git = "https://github.com/gfx-rs/wgpu"
+rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae"
 default-features = true
 package = "wgpu"
 
@@ -182,7 +184,8 @@ version = "0.3"
 features = ["HtmlCanvasElement"]
 
 [target.'cfg(target_family = "wasm")'.dependencies.wgpu]
-version = "30.0.1"
+git = "https://github.com/gfx-rs/wgpu"
+rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae"
 features = ["webgl"]
 default-features = false
 package = "wgpu"

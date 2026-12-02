@@ -44,15 +44,15 @@ gpui_util = { workspace = true }
 font-kit = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
-wgpu = { workspace = true, features = ["std", "metal", "gles", "vulkan", "wgsl", "webgpu"] }
+wgpu = { git = "https://github.com/gfx-rs/wgpu", rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae", features = ["std", "metal", "gles", "vulkan", "wgsl", "webgpu"], default-features = false }
 
 [target.'cfg(not(any(target_os = "linux", target_os = "freebsd")))'.dependencies]
-wgpu = { workspace = true, default-features = true }
+wgpu = { git = "https://github.com/gfx-rs/wgpu", rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae", default-features = true }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = ["HtmlCanvasElement"] }
-wgpu = { workspace = true, features = ["webgl"] }
+wgpu = { git = "https://github.com/gfx-rs/wgpu", rev = "f061efb29a8b28236e0e634c5c0c23a88ff47cae", features = ["webgl"], default-features = false }
 
 [lints]
 workspace = true
