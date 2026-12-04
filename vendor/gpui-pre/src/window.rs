@@ -18,9 +18,10 @@ use crate::{
     Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow,
     Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render, RenderGlyphParams,
     RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge, SMOOTH_SVG_SCALE_FACTOR,
-    SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shadow, SharedString, Size,
-    SpriteAnimation, SpriteAnimationId, StrikethroughStyle, Style, SubpixelSprite, Subscription,
-    SystemWindowTab, SystemWindowTabController, TabStopMap, Task, TextInputConfiguration,
+    SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, SceneDamage, Shadow,
+    SharedString, Size, SpriteAnimation, SpriteAnimationId, StrikethroughStyle, Style,
+    SubpixelSprite, Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap, Task,
+    TextInputConfiguration,
     TextInputStateChange, TextRenderingMode, TextStyle, TextStyleRefinement, ThermalState,
     TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
     WindowBounds, WindowControls, WindowDecorations, WindowInsets, WindowOptions, WindowParams,
@@ -1280,6 +1281,8 @@ pub struct Window {
     // HERDR: distinguish an empty scene from a window that has not drawn yet.
     rendered_frame_size: Option<(Size<Pixels>, f32)>,
     pub(crate) next_frame: Frame,
+    /// Damage from draws since the last present.
+    render_damage: Option<SceneDamage>,
     next_hitbox_id: HitboxId,
     native_views: Vec<std::rc::Weak<NativeViewState>>,
     next_native_view_id: u64,
@@ -2479,6 +2482,7 @@ impl Window {
             rendered_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
             rendered_frame_size: None,
             next_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
+            render_damage: None,
             next_frame_callbacks,
             next_hitbox_id: HitboxId(0),
             native_views: Vec::new(),
@@ -3980,6 +3984,13 @@ impl Window {
         self.layout_engine.as_mut().unwrap().clear();
         self.text_system().finish_frame();
         self.next_frame.finish(&mut self.rendered_frame);
+        if self.platform_window.wants_render_damage() {
+            let damage = SceneDamage::between(&self.rendered_frame.scene, &self.next_frame.scene);
+            self.render_damage = Some(
+                self.render_damage
+                    .map_or(damage, |pending| pending.union(damage)),
+            );
+        }
         // HERDR: Cached paint ranges can reuse image sprites without calling paint_image.
         // Retire atlas tiles only after neither live scene references them, and prune idle assets.
         let current_image_tiles: FxHashSet<_> = self
@@ -4149,7 +4160,12 @@ impl Window {
         let _foreground_turn = profiler::journal::foreground_turn();
         #[cfg(feature = "profiler")]
         let present_start = Instant::now();
-        self.platform_window.draw(&self.rendered_frame.scene);
+        let damage = self
+            .platform_window
+            .wants_render_damage()
+            .then(|| self.render_damage.take().unwrap_or(SceneDamage::Unchanged));
+        self.platform_window
+            .draw_with_damage(&self.rendered_frame.scene, damage);
         #[cfg(feature = "profiler")]
         self.window_profiler.record_present(
             present_start,
